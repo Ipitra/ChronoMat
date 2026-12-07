@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="assets/logo.png" alt="ChronoMat Logo" width="160" />
+  <img src="assets/1000247568.png" alt="ChronoMat Logo" width="160" />
 </div>
 
 # 🔬 ChronoMat (`ChronoMat`)
