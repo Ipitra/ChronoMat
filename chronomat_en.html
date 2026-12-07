@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ChronoMat</title>
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f8f5ff;--card:#fff;--tx:#241a3a;--mut:#6b6485;--bd:#e3dcf3;--p:#6d28d9;--o:#f97316;--p2:#a78bfa;--hl:#fff4e8}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#150f24;--card:#201736;--tx:#efeaff;--mut:#a79fc2;--bd:#3a2d5c;--p:#a78bfa;--o:#fb923c;--p2:#7c3aed;--hl:#3a2412}}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;padding:14px;max-width:920px;margin-inline:auto}
+header{display:flex;align-items:center;gap:10px;margin-bottom:10px}header h1{margin:0;font-size:22px}header small{color:var(--mut);font-size:12px;display:block}
+h2{font-size:16px;margin:0 0 8px}.sub{color:var(--mut);font-size:13px}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px}
+.tabs button{flex:none;padding:8px 12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);border-radius:999px;font:inherit;cursor:pointer}
+.tabs button.on{background:var(--p);color:#fff;border-color:var(--p)}.tabs.sec button.on{background:var(--o);border-color:var(--o)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px}
+.site{padding:12px;border:2px solid var(--bd);border-radius:12px;background:var(--card);color:var(--tx);text-align:center;font:inherit;cursor:pointer}
+.site.on{border-color:var(--o);background:var(--hl)}.site svg{display:block;margin:0 auto 4px}
+label{display:block;font-size:13px;color:var(--mut)}label b{color:var(--tx);float:right}input[type=range]{width:100%;accent-color:var(--p)}
+.k{border:1px solid var(--bd);border-radius:10px;padding:10px;background:var(--card)}.k.gov{border:2px solid var(--o);background:var(--hl)}
+.k .n{font-size:21px;font-weight:700;color:var(--p)}.k .t{font-size:12px;color:var(--mut)}
+.banner{padding:14px;border-radius:12px;background:linear-gradient(135deg,var(--p),#8b5cf6);color:#fff;margin-bottom:12px}.banner b{color:#ffd9b8}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:5px 8px;border-bottom:1px solid var(--bd);text-align:right}th:first-child,td:first-child{text-align:left}
+td.l,th.l{text-align:left;white-space:normal}tr.flag td{background:var(--hl);color:var(--o);font-weight:700}
+textarea{width:100%;height:150px;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:8px;font:12px monospace;padding:8px}
+.pri{padding:9px 14px;border:0;border-radius:8px;background:var(--o);color:#fff;font:inherit;font-weight:600;cursor:pointer}
+svg text{fill:var(--mut);font-size:11px}.leg{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--mut);margin-top:4px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px}
+.warn{color:var(--o);font-weight:700}li{margin-bottom:4px}
+</style></head><body>
+<header><svg width="44" height="44" viewBox="0 0 44 44" aria-label="ChronoMat"><polygon points="22,2 39,12 39,32 22,42 5,32 5,12" fill="var(--p)"/><circle cx="22" cy="22" r="11" fill="none" stroke="#fff" stroke-width="2.5" opacity=".9"/><path d="M22 11a11 11 0 0 1 11 11" fill="none" stroke="var(--o)" stroke-width="4" stroke-linecap="round"/><path d="M22 22V15M22 22l5 3" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/></svg>
+<div><h1>Chrono<span style="color:var(--o)">Mat</span></h1><small>Predictive lifetime of materials</small></div></header>
+<div class="tabs sec" id="sec"></div><div class="tabs" id="tabs"></div><div id="v"></div>
+<script>
+const R=8.314,TK=310.15,TABS=["1 Environment","2 Criteria","3 Dashboard","4 AI candidates","5 Audit"];
+const SITES=[["Orthopedic","",7.4,37,5000,900,60],["Cardiovascular","",7.4,37,40000,12,3],["Dental","",6.8,37,3000,150,12],["Tissue eng.","",7.2,37,2000,5,10]];
+let sec=0,tab=0,H=365,O,P={site:0,pH0:7.4,T:37,cpd:5000,F:900,A:60,months:12,a:2,thSt:50,thD:100,thMs:30,thPh:6.5,day:120};
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd=rng(7),gs=()=>Math.sqrt(-2*Math.log(rnd()+1e-12))*Math.cos(2*Math.PI*rnd());
+const TEMPS=[37,45,55,65],kTrue=T=>0.012*Math.exp(75000/R*(1/TK-1/(T+273.15))),data=[];
+TEMPS.forEach(T=>[.2,.4,.7,1,1.4].forEach(f=>{const t=Math.max(1,Math.round(f/kTrue(T)));data.push({T,t,r:Math.exp(-kTrue(T)*t)*(1+.02*gs())})}));
+data[7].r*=1.5;data[11].r*=0.6;
+const med=a=>{const s=[...a].sort((x,y)=>x-y),m=s.length>>1;return s.length%2?s[m]:(s[m-1]+s[m])/2};
+const kFit=p=>-p.reduce((a,q)=>a+q.t*Math.log(q.r),0)/p.reduce((a,q)=>a+q.t*q.t,0);
+function arr(km){const x=km.map(o=>1/(o.T+273.15)),y=km.map(o=>Math.log(o.k)),n=x.length,mx=x.reduce((a,b)=>a+b)/n,my=y.reduce((a,b)=>a+b)/n,b=x.reduce((a,v,i)=>a+(v-mx)*(y[i]-my),0)/x.reduce((a,v)=>a+(v-mx)**2,0);return{Ea:-b*R,lnA:my-b*mx}}
+const kAt=(m,T)=>Math.exp(m.lnA-m.Ea/R/(T+273.15));
+function analyze(){const k0={};TEMPS.forEach(T=>k0[T]=kFit(data.filter(p=>p.T==T)));data.forEach(p=>p.res=Math.log(p.r)+k0[p.T]*p.t);
+ const m=med(data.map(p=>p.res)),mad=med(data.map(p=>Math.abs(p.res-m)))||1e-9;data.forEach(p=>{p.z=.6745*(p.res-m)/mad;p.flag=Math.abs(p.z)>3.5});
+ const ok=data.filter(p=>!p.flag),kc=TEMPS.map(T=>({T,k:kFit(ok.filter(p=>p.T==T))})),fit=arr(kc);
+ const loto=TEMPS.map(T=>{const kp=kAt(arr(kc.filter(o=>o.T!=T)),T),pts=ok.filter(p=>p.T==T);return{T,kreal:kc.find(o=>o.T==T).k,kp,mape:100*pts.reduce((a,p)=>a+Math.abs(Math.exp(-kp*p.t)-p.r)/p.r,0)/pts.length}});
+ return{fit,k37:kAt(fit,37),loto,nflag:data.filter(p=>p.flag).length,mape:loto.reduce((a,b)=>a+b.mape,0)/4}}
+const A=analyze();
+function sim(k37,Ea,a,Tc,s,cpd,pH0){const k=k37*Math.exp(Ea/R*(1/TK-1/(Tc+273.15))),st=[],ms=[],ph=[],D=[];let r=1,d=0;
+ for(let day=0;day<=H;day++){const ret=Math.pow(r,1.5);st.push(ret);ms.push(r>.35?1:Math.max(0,(r-.1)/.25));ph.push(pH0-1.2*Math.pow(1-r,2));D.push(d);
+  d+=cpd/(1e6*Math.pow(Math.max(ret,1e-3)*.6/s,6));for(let i=0;i<4;i++)r+=-k*(1+a*(1-r))*r*.25}
+ const f=(x,fn)=>{const i=x.findIndex(fn);return i<0?Infinity:i};
+ return{st,ms,ph,D,fail:{st:f(st,v=>v<1-P.thSt/100),D:f(D,v=>v>=P.thD/100),ms:f(ms,v=>v<1-P.thMs/100),ph:f(ph,v=>v<P.thPh)}}}
+const pct=(a,q)=>{const s=[...a].sort((x,y)=>x-y);return s[Math.min(s.length-1,Math.floor(q*(s.length-1)))]};
+const sig=()=>Math.min(.9,P.F/P.A/60);
+function run(){H=Math.round(P.months*30.4);const s=sig(),nom=sim(A.k37,A.fit.Ea,P.a,P.T,s,P.cpd,P.pH0),mc=[],r2=rng(11),g=()=>Math.sqrt(-2*Math.log(r2()+1e-12))*Math.cos(2*Math.PI*r2());
+ for(let i=0;i<100;i++)mc.push(sim(A.k37*Math.exp(.12*g()),A.fit.Ea*(1+.04*g()),P.a,P.T,s*(1+.05*g()),P.cpd,P.pH0));
+ const band=fn=>({lo:nom.st.map((_,d)=>pct(mc.map(m=>fn(m,d)),.025)),hi:nom.st.map((_,d)=>pct(mc.map(m=>fn(m,d)),.975))}),ci={};
+ ["st","D","ms","ph"].forEach(c=>{const v=mc.map(m=>m.fail[c]);ci[c]=[pct(v,.025),pct(v,.975)]});
+ return{nom,ci,s,bands:{st:band((m,d)=>m.st[d]*100),ms:band((m,d)=>m.ms[d]*100),D:band((m,d)=>Math.max(0,1-m.D[d])*100)}}}
+const NM=()=>({st:`Stiffness loss (> ${P.thSt}%)`,D:`Fatigue (Miner ≥ ${P.thD}%)`,ms:`Mass loss (> ${P.thMs}%)`,ph:`Acidification (pH < ${P.thPh})`});
+const fd=x=>isFinite(x)?x+" d":"> "+H+" d",gov=o=>Object.keys(o.nom.fail).sort((a,b)=>o.nom.fail[a]-o.nom.fail[b])[0];
+function chart(o){const W=640,Hh=290,L=36,B=24,pw=W-L-8,ph=Hh-B-10,X=d=>L+d/H*pw,Y=v=>10+ph*(1-Math.min(100,Math.max(0,v))/100);
+ const S=[["st","--p",o.nom.st.map(v=>v*100)],["ms","--o",o.nom.ms.map(v=>v*100)],["D","--p2",o.nom.D.map(v=>Math.max(0,1-v)*100)]];
+ let s=`<svg viewBox="0 0 ${W} ${Hh}" width="100%" role="img">`;
+ [0,25,50,75,100].forEach(v=>s+=`<line x1="${L}" x2="${W-8}" y1="${Y(v)}" y2="${Y(v)}" stroke="var(--bd)" ${v==50?'stroke-dasharray="5 4"':''}/><text x="${L-6}" y="${Y(v)+4}" text-anchor="end">${v}</text>`);
+ for(let i=0;i<=5;i++){const d=Math.round(H*i/5);s+=`<text x="${X(d)}" y="${Hh-6}" text-anchor="middle">${d}</text>`}
+ S.forEach(([k,c,v])=>{const b=o.bands[k],pts=b.hi.map((y,d)=>X(d)+","+Y(y)).concat(b.lo.map((y,d)=>[X(d),Y(y)]).reverse().map(p=>p.join(",")));
+  s+=`<polygon points="${pts.join(" ")}" fill="var(${c})" opacity=".2"/><polyline fill="none" stroke="var(${c})" stroke-width="2" points="${v.map((y,d)=>X(d)+","+Y(y)).join(" ")}"/>`});
+ const g=gov(o);if(isFinite(o.nom.fail[g]))s+=`<line x1="${X(o.nom.fail[g])}" x2="${X(o.nom.fail[g])}" y1="10" y2="${Hh-B}" stroke="var(--o)" stroke-width="2" stroke-dasharray="3 3"/>`;
+ return s+`</svg><div class="leg"><span><i style="background:var(--p)"></i>Stiffness %</span><span><i style="background:var(--o)"></i>Mass %</span><span><i style="background:var(--p2)"></i>Remaining fatigue life %</span><span>Shade = 95% CI · X axis in days</span></div>`}
+function heat(o){const d=Math.min(P.day,H),loss=1-o.nom.st[d];let s=`<svg viewBox="0 0 300 70" width="100%"><text x="0" y="10">Implant (simplified beam), day ${d}</text>`;
+ for(let i=0;i<12;i++){const c=1+1.5*Math.exp(-Math.pow((i-5.5)/2,2)),q=Math.min(1,loss*c*1.6);s+=`<rect x="${i*25}" y="20" width="24" height="40" fill="var(--p2)" opacity=".35"/><rect x="${i*25}" y="20" width="24" height="40" fill="var(--o)" opacity="${q.toFixed(2)}"/>`}
+ return s+`</svg><label>Day<b>${d}</b><input type="range" min="0" max="${H}" value="${d}" oninput="P.day=+this.value;document.getElementById('hm').innerHTML=heat(O);"></label><div class="sub">Orange = stress coupled to hydrolysis (indicative, simplified geometry; .stl/.msh upload needs an external 3D solver).</div>`}
+const GX=[[75,35,4.5],[110,45,6.1],[50,20,3.2],[90,38,5]],GY=[365,720,180,500],C={b:80,g:33,d:4.7};
+function inv(M){const n=M.length,a=M.map((r,i)=>[...r,...M.map((_,j)=>+(i==j))]);for(let i=0;i<n;i++){let p=i;for(let r=i+1;r<n;r++)if(Math.abs(a[r][i])>Math.abs(a[p][i]))p=r;[a[i],a[p]]=[a[p],a[i]];const v=a[i][i];a[i]=a[i].map(x=>x/v);for(let r=0;r<n;r++)if(r!=i){const f=a[r][i];a[r]=a[r].map((x,j)=>x-f*a[i][j])}}return a.map(r=>r.slice(n))}
+function gpr(x){const mu=[0,1,2].map(j=>GX.reduce((a,r)=>a+r[j],0)/4),sd=[0,1,2].map(j=>Math.sqrt(GX.reduce((a,r)=>a+(r[j]-mu[j])**2,0)/4)),z=v=>v.map((e,j)=>(e-mu[j])/sd[j]),Z=GX.map(z),ym=GY.reduce((a,b)=>a+b)/4,a2=GY.reduce((a,b)=>a+(b-ym)**2,0)/4;
+ const kf=(p,q)=>a2*Math.exp(-p.reduce((s,v,i)=>s+(v-q[i])**2,0)/4.5),Ki=inv(Z.map((p,i)=>Z.map((q,j)=>kf(p,q)+(i==j?a2*.01:0)))),zx=z(x),k=Z.map(p=>kf(p,zx)),Kk=Ki.map(r=>r.reduce((s,v,j)=>s+v*k[j],0));
+ const mean=ym+Kk.reduce((s,v,i)=>s+v*(GY[i]-ym),0),sdv=Math.sqrt(Math.max(0,kf(zx,zx)-k.reduce((s,v,i)=>s+v*Kk[i],0)));return{mean,ci:1.96*sdv}}
+function gout(){const r=gpr([C.b,C.g,C.d]),bad=r.ci>.3*r.mean;document.getElementById("gp").innerHTML=`<div class="k ${bad?"gov":""}"><div class="t">Predicted lifetime (GPR)</div><div class="n">${r.mean.toFixed(0)} d</div><div class="t">95% CI: ${(r.mean-r.ci).toFixed(0)} to ${(r.mean+r.ci).toFixed(0)} d</div>${bad?'<div class="warn">High uncertainty: run new bench tests in this range before submission.</div>':""}</div>`}
+function sl(id,lab,min,max,step,u){return`<label>${lab}<b id="b${id}">${P[id]}${u}</b><input type="range" min="${min}" max="${max}" step="${step}" value="${P[id]}" oninput="P.${id}=+this.value;document.getElementById('b${id}').textContent=P.${id}+'${u}'"></label>`}
+function sl2(id,l,a,b,s){return`<label>${l}<b id="c${id}">${C[id]}</b><input type="range" min="${a}" max="${b}" step="${s}" value="${C[id]}" oninput="C.${id}=+this.value;document.getElementById('c${id}').textContent=C.${id};gout()"></label>`}
+function pick(i){const s=SITES[i];Object.assign(P,{site:i,pH0:s[2],T:s[3],cpd:s[4],F:s[5],A:s[6]});show(0)}
+const ICON=["M8 6l8 12M16 6L8 18","M12 20s-7-4.5-7-10a4 4 0 0 1 7-2 4 4 0 0 1 7 2c0 5.5-7 10-7 10z","M7 5c3-2 7-2 10 0 0 6-1 14-3 14-1 0-1-4-2-4s-1 4-2 4C8 19 7 11 7 5z","M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 10h.01M15 10h.01M9 15c2 1.5 4 1.5 6 0"];
+function v0(){return`<div class="card"><h2>Anatomical site</h2><div class="grid">${SITES.map((s,i)=>`<button class="site ${P.site==i?"on":""}" onclick="pick(${i})"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="${P.site==i?"var(--o)":"var(--p)"}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICON[i]}"/></svg>${s[0]}</button>`).join("")}</div><div class="sub" style="margin-top:8px">Fills typical pH, 37 °C, load and cycles (SBF). Adjust below.</div></div>
+<div class="card"><div class="grid">${sl("F","Force (N)",1,3000,1,"")}${sl("A","Critical section (mm²)",1,300,1,"")}${sl("cpd","Cycles per day",500,100000,500,"")}${sl("T","Temperature (°C)",35,42,.5,"")}${sl("pH0","Medium pH",6,8,.1,"")}${sl("months","Horizon (months)",1,36,1,"")}${sl("a","Autocatalysis",0,5,.5,"")}</div><div class="sub" style="margin-top:8px">Nominal stress = force ÷ area. Reference initial strength: 60 MPa.</div></div>`}
+function v1(){return`<div class="card"><h2>What counts as failure for this device?</h2><div class="grid">${sl("thSt","Stiffness drop >",10,90,5,"%")}${sl("thD","Fatigue damage ≥",10,100,5,"%")}${sl("thMs","Mass loss >",5,80,5,"%")}${sl("thPh","Local pH below",5,7.2,.1,"")}</div></div>`}
+function v2(){return`<div id="res"></div>`}
+function res(){O=run();const g=gov(O),n=O.nom.fail[g],safe=Math.min(...Object.values(O.ci).map(c=>c[0])),N=NM();
+ let h=isFinite(n)?`<div class="banner">Safe lifetime (95% CI lower bound): <b>${fd(safe)}</b> (${(safe/30.4).toFixed(1)} months).<br>Clinical bottleneck: <b>${N[g]}</b>, predicted on day <b>${n}</b>.</div>`:`<div class="banner">No criterion fails within ${H} days (stress ${(O.s*60).toFixed(1)} MPa).</div>`;
+ h+=`<div class="card">${chart(O)}</div><div class="grid">`+Object.keys(N).map(c=>`<div class="k ${c==g&&isFinite(n)?"gov":""}"><div class="t">${N[c]}</div><div class="n">${fd(O.nom.fail[c])}</div><div class="t">95% CI: ${fd(O.ci[c][0])} – ${fd(O.ci[c][1])}</div></div>`).join("")+`</div><div class="card" style="margin-top:12px" id="hm">${heat(O)}</div>`;
+ document.getElementById("res").innerHTML=h}
+function v3(){const t=GX.map((r,i)=>`<tr><td>Material ${i+1}</td><td>${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td>${GY[i]}</td></tr>`).join("");
+ return`<div class="card"><h2>Candidate screening (GPR)</h2><div class="sub">Materials Project-style descriptors (bulk and shear modulus, density) → lifetime. RBF kernel, 1% noise. Trained on 4 example materials. For real data, use the local Python backend.</div><div class="grid" style="margin:10px 0">${sl2("b","Bulk modulus (GPa)",40,120,1)}${sl2("g","Shear modulus (GPa)",15,50,1)}${sl2("d","Density (g/cm³)",3,7,.1)}</div><div id="gp"></div></div><div class="card scroll"><table><tr><th>Training</th><th>K</th><th>G</th><th>ρ</th><th>Life (d)</th></tr>${t}</table></div>`}
+const SRC=[["Materials Project (mp-api)","Elastic moduli, Pourbaix diagrams (Ti, Mg)"],["NIST Materials Data / WebBook","Reference kinetics and thermodynamics"],["PoLyInfo (NIMS)","Tg, crystallinity, Mw and polymer properties"],["AFLOW / OQMD","Descriptors and formation energies for ML (Mg, Zn alloys)"],["FDA MAUDE","Real-world implant failure mechanisms"],["NIH 3D Print Exchange / SimTK","3D geometries and biomechanical data"],["PhysioNet","Load curves (gait, blood pressure, heart rate)"],["ChemDataExtractor / MatScholar","Literature mining (PubMed, Elsevier, Springer)"],["Zenodo / Figshare","Raw test data (tensile, impedance, degradation)"]];
+function md(){const o=O||run(),N=NM();let m=`# ChronoMat technical report\n\n## Input\n- Site: ${SITES[P.site][0]}; T=${P.T} °C; pH=${P.pH0}; ${P.F} N over ${P.A} mm² (${(o.s*60).toFixed(1)} MPa); ${P.cpd} cycles/day; ${P.months} months\n\n## Criteria and results\n`;
+ Object.keys(N).forEach(c=>m+=`- ${N[c]}: ${fd(o.nom.fail[c])} (95% CI ${fd(o.ci[c][0])} to ${fd(o.ci[c][1])})\n`);
+ m+=`\n## Calibrated constants\n- Ea = ${(A.fit.Ea/1000).toFixed(1)} kJ/mol; k37 = ${A.k37.toFixed(4)} /day\n- MAD outliers removed: ${A.nflag}\n\n## LOTO-CV\n`+A.loto.map(l=>`- ${l.T} °C: MAPE ${l.mape.toFixed(1)}%`).join("\n")+`\n- Mean: ${A.mape.toFixed(1)}%\n\n## Equations\n- dr/dt = -k(T)(1+a(1-r))r; k(T)=k_ref·exp(Ea/R·(1/Tref-1/T))\n- Stiffness = r^1.5; Nf = 1e6·(0.6·ret/s)^6; Miner D=Σ n/Nf\n- Mass: erosion below r=0.35; pH = pH0 - 1.2(1-r)²\n- 95% CI: Monte Carlo (k, Ea, stress)\n\nNote: bench data are synthetic; reduced model, no coupled PINN/SCC.\n`;return m}
+function v4(){return`<div class="card"><h2>Calibrated constants</h2><div class="grid"><div class="k"><div class="t">Activation energy Ea</div><div class="n">${(A.fit.Ea/1000).toFixed(1)} kJ/mol</div></div><div class="k"><div class="t">k_ref (37 °C)</div><div class="n">${A.k37.toFixed(4)} /day</div></div><div class="k"><div class="t">Mean LOTO-CV MAPE</div><div class="n">${A.mape.toFixed(1)}%</div></div></div>
+<div class="scroll" style="margin-top:10px"><table><tr><th>Omitted T</th><th>k actual</th><th>k predicted</th><th>MAPE</th></tr>${A.loto.map(l=>`<tr><td>${l.T} °C</td><td>${l.kreal.toFixed(4)}</td><td>${l.kp.toFixed(4)}</td><td>${l.mape.toFixed(1)}%</td></tr>`).join("")}</table></div></div>
+<div class="card"><h2>Bench points (MAD filter)</h2><div class="sub">|z| &gt; 3.5 is an outlier (${A.nflag} of ${data.length}).</div><div class="scroll"><table><tr><th>T</th><th>Day</th><th>Retention</th><th>z</th></tr>${data.map(p=>`<tr class="${p.flag?"flag":""}"><td>${p.T}</td><td>${p.t}</td><td>${p.r.toFixed(3)}</td><td>${p.z.toFixed(2)}${p.flag?" ⚠":""}</td></tr>`).join("")}</table></div></div>
+<div class="card"><h2>Auditable report (Markdown)</h2><textarea id="md" readonly>${md()}</textarea><p><button class="pri" onclick="cp()">Copy report</button> <span id="ok" class="sub"></span></p></div>
+<div class="card"><h2>Where to find data</h2><ul>${SRC.map(s=>`<li><b>${s[0]}</b>: ${s[1]}</li>`).join("")}</ul></div>`}
+function cp(){const t=document.getElementById("md");t.select();let ok=false;try{navigator.clipboard.writeText(t.value);ok=true}catch(e){}document.getElementById("ok").textContent=ok?"Copied.":"Select and copy manually."}
+// ---- Polymers, Metals & Electronics ----
+const Q={d:0,x:[60,300,85],e:[0,.3,1]};
+const DOM=[
+{n:"Polymers",xl:"Temperature (°C)",x0:20,x1:150,el:null,f:(x)=>20*Math.exp(90000/R*(1/(x+273.15)-1/296.15)),note:"Thermo-oxidative aging (Arrhenius): time to 50% property retention. Reference: 20 years at 23 °C, Ea 90 kJ/mol."},
+{n:"Metals",xl:"Stress amplitude (MPa)",x0:100,x1:600,el:["Corrosion severity (0-1)",0,1,.05],f:(x,e)=>1e6*Math.pow(350*(1-.3*e)/x,8)/(10000*365),note:"Basquin fatigue with corrosion knockdown on the fatigue strength (350 MPa reference, exponent 8, 10,000 cycles/day)."},
+{n:"Electronics",xl:"Junction temperature (°C)",x0:40,x1:150,el:["Current density (MA/cm²)",.2,3,.1],f:(x,e)=>10*Math.pow(e,-2)*Math.exp(.7/8.617e-5*(1/(x+273.15)-1/358.15)),note:"Black's equation for electromigration MTTF (n=2, Ea=0.7 eV). Reference: 10 years at 85 °C and 1 MA/cm²."}];
+const CAT=[["Polymers","PLLA, PGA, PEEK, UHMWPE","Hydrolysis, oxidation, creep, wear","Arrhenius / autocatalytic kinetics","PoLyInfo, NIST"],["Metals","Ti-6Al-4V, Mg WE43, 316L steel, Zn alloys","Fatigue, pitting, stress corrosion cracking","Basquin, Paris law, Butler-Volmer","Materials Project, AFLOW"],["Electronics","Cu interconnects, SAC305 solder, Si dies","Electromigration, thermal-cycling fatigue","Black's equation, Coffin-Manson","Zenodo, Figshare, literature"]];
+const fy=y=>y>=100?y.toFixed(0):y>=1?y.toFixed(1):(y*12).toFixed(1)+" mo".replace("mo","")+"";
+function vp(){const D=DOM[Q.d],x=Q.x[Q.d],e=Q.e[Q.d],y=D.f(x,e),W=640,Hh=240,L=40,pw=W-L-8,ph=Hh-30,N=60,pts=[];
+ for(let i=0;i<=N;i++){const xx=D.x0+(D.x1-D.x0)*i/N;pts.push([xx,Math.log10(Math.max(1e-4,D.f(xx,e)))])}
+ const lo=Math.min(...pts.map(p=>p[1]),-1),hi=Math.max(...pts.map(p=>p[1]),1),X=v=>L+(v-D.x0)/(D.x1-D.x0)*pw,Y=v=>8+ph*(1-(v-lo)/(hi-lo));
+ let s=`<svg viewBox="0 0 ${W} ${Hh}" width="100%">`;for(let t=Math.ceil(lo);t<=Math.floor(hi);t++)s+=`<line x1="${L}" x2="${W-8}" y1="${Y(t)}" y2="${Y(t)}" stroke="var(--bd)"/><text x="${L-6}" y="${Y(t)+4}" text-anchor="end">1e${t}</text>`;
+ s+=`<polyline fill="none" stroke="var(--p)" stroke-width="2" points="${pts.map(p=>X(p[0])+","+Y(p[1])).join(" ")}"/><circle cx="${X(x)}" cy="${Y(Math.log10(Math.max(1e-4,y)))}" r="5" fill="var(--o)"/><text x="${W/2}" y="${Hh-4}" text-anchor="middle">${D.xl}</text></svg>`;
+ return`<div class="card"><h2>Lifetime calculator</h2><div class="tabs">${DOM.map((d,i)=>`<button class="${i==Q.d?"on":""}" onclick="Q.d=${i};show(0)">${d.n}</button>`).join("")}</div><div class="grid"><label>${D.xl}<b id="qx">${x}</b><input type="range" min="${D.x0}" max="${D.x1}" step="1" value="${x}" oninput="Q.x[Q.d]=+this.value;vq()"></label>${D.el?`<label>${D.el[0]}<b id="qe">${e}</b><input type="range" min="${D.el[1]}" max="${D.el[2]}" step="${D.el[3]}" value="${e}" oninput="Q.e[Q.d]=+this.value;vq()"></label>`:""}</div>
+<div class="k gov" style="margin:10px 0"><div class="t">Estimated lifetime</div><div class="n" id="qy">${y>=1?y.toPrecision(3)+" years":(y*12).toPrecision(3)+" months"}</div></div><div id="qs">${s}</div><div class="sub">Log scale (years). ${D.note} Reference constants are illustrative; calibrate with your own data.</div></div>
+<div class="card scroll"><h2>Domain catalog</h2><table><tr><th>Domain</th><th class="l">Examples</th><th class="l">Failure modes</th><th class="l">Models</th><th class="l">Data</th></tr>${CAT.map(r=>`<tr><td><b>${r[0]}</b></td>${r.slice(1).map(c=>`<td class="l">${c}</td>`).join("")}</tr>`).join("")}</table></div>`}
+function vq(){const t=document.createElement("div");t.innerHTML=vp();["qx","qe","qy","qs"].forEach(id=>{const a=document.getElementById(id),b=t.querySelector("#"+id);if(a&&b)a.innerHTML=b.innerHTML})}
+function show(i){tab=i;document.getElementById("sec").innerHTML=["Biomaterials","Polymers, Metals & Electronics"].map((t,j)=>`<button class="${j==sec?"on":""}" onclick="sec=${j};show(0)">${t}</button>`).join("");
+ if(sec==1){document.getElementById("tabs").innerHTML="";document.getElementById("v").innerHTML=vp();return}
+ document.getElementById("tabs").innerHTML=TABS.map((t,j)=>`<button class="${j==i?"on":""}" onclick="show(${j})">${t}</button>`).join("");
+ document.getElementById("v").innerHTML=[v0,v1,v2,v3,v4][i]();if(i==2)res();if(i==3)gout()}
+show(0);
+</script></body></html>

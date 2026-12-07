@@ -1,0 +1,6 @@
+streamlit
+mp-api
+pymatgen
+scikit-learn
+pandas
+numpy
